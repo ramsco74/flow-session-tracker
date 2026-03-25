@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>SESSION TRACKER — FLOW</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:        #CC0000;
+      --accent-dark:   #8B0000;
+      --accent-glow:   rgba(204,0,0,0.12);
+      --gold:          #F59E0B;
+      --gold-light:    #FEF3C7;
+      --success:       #10B981;
+      --success-light: #D1FAE5;
+      --danger:        #EF4444;
+      --danger-light:  #FEE2E2;
+      --bg:            #F1F5F9;
+      --surface:       #FFFFFF;
+      --surface2:      #F8FAFC;
+      --border:        #E2E8F0;
+      --text:          #0F172A;
+      --text-muted:    #64748B;
+      --text-light:    #94A3B8;
+      --shadow-sm:  0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md:  0 4px 12px rgba(0,0,0,0.08);
+      --shadow-lg:  0 10px 24px rgba(0,0,0,0.1);
+      --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-full: 999px;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(204,0,0,0.05) 0%, transparent 50%),
+        radial-gradient(circle at 85% 85%, rgba(245,158,11,0.05) 0%, transparent 50%);
+    }
+
+    body::after {
+      content: attr(data-icon);
+      position: fixed;
+      font-size: 340px;
+      opacity: 0.04;
+      bottom: -50px; right: -30px;
+      z-index: 0;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .hidden { display: none !important; }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 14px 60px;
+    }
+
+    /* ── HEADER ── */
+    .header-card {
+      background: linear-gradient(135deg, var(--accent) 0%, #6B0000 50%, var(--accent-dark) 100%);
+      border-radius: var(--r-xl);
+      padding: 28px 20px 22px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(204,0,0,0.3);
+      text-align: center;
+    }
+
+    .header-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -20%;
+      width: 140%; height: 140%;
+      background: radial-gradient(ellipse, rgba(255,255,255,0.1) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .header-brand {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 12px;
+      letter-spacing: 6px;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 2px;
+    }
+
+    .header-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(38px, 10vw, 54px);
+      letter-spacing: 4px;
+      color: #fff;
+      line-height: 1;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.25);
+    }
+
+    .header-sub {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.55);
+      margin-top: 5px;
+    }
+
+    .settings-btn {
+      position: absolute;
+      top: 12px; right: 12px;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: rgba(255,255,255,0.9);
+      font-size: 15px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.25s;
+      backdrop-filter: blur(4px);
+    }
+
+    .settings-btn:hover { background: rgba(255,255,255,0.28); transform: rotate(45deg); }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 18px 18px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* ── COACH CARD ── */
+    .coach-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+
+    .coach-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+    }
+
+    .coach-avatar {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fff5f5, #fffbeb);
+      border: 2px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(245,158,11,0.2);
+    }
+
+    .coach-nickname {
+      font-size: 9px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .coach-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 1px;
+      color: var(--text);
+      line-height: 1.1;
+      margin: 2px 0;
+    }
+
+    .coach-titles {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .coach-ig {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 5px;
+      font-size: 10px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .coach-ig:hover { color: var(--gold); }
+
+    /* ── PROGRESS ── */
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .progress-count {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 30px;
+      color: var(--accent);
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+
+    .progress-count span { font-size: 16px; color: var(--text-light); }
+
+    .progress-track {
+      width: 100%; height: 12px;
+      background: var(--bg);
+      border-radius: var(--r-full);
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--r-full);
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+      position: relative;
+      min-width: 0;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      animation: shimmer 2s linear infinite;
+    }
+
+    @keyframes shimmer {
+      from { transform: translateX(-200%); }
+      to   { transform: translateX(300%); }
+    }
+
+    .progress-pct {
+      font-size: 10px;
+      color: var(--text-light);
+      text-align: right;
+      margin-bottom: 14px;
+    }
+
+    /* ── STATS GRID ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 8px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px;
+      color: var(--text);
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+
+    .stat-value.red  { color: var(--accent); }
+    .stat-value.gold { color: var(--gold); }
+    .stat-value.green{ color: var(--success); }
+
+    /* ── BADGES ── */
+    .badges-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: var(--r-full);
+      font-size: 10px;
+      font-weight: 600;
+      transition: transform 0.15s;
+    }
+
+    .badge.locked {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-light);
+      opacity: 0.55;
+    }
+
+    .badge.green {
+      background: var(--success-light);
+      border: 1px solid rgba(16,185,129,0.25);
+      color: #065F46;
+    }
+
+    .badge.gold {
+      background: var(--gold-light);
+      border: 1px solid rgba(245,158,11,0.3);
+      color: #92400E;
+    }
+
+    .badge.red {
+      background: var(--danger-light);
+      border: 1px solid rgba(204,0,0,0.2);
+      color: var(--accent);
+    }
+
+    .badge.unlocked { animation: badgePop 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+
+    @keyframes badgePop {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    /* ── MOTIVATION BANNER ── */
+    .motivation {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border-radius: var(--r-lg);
+      padding: 14px 18px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(204,0,0,0.2);
+    }
+
+    .motivation-icon { font-size: 22px; flex-shrink: 0; }
+
+    .motivation-text {
+      font-size: 11px;
+      color: rgba(255,255,255,0.88);
+      font-style: italic;
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    /* ── SESSION GRID ── */
+    .grid-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .session-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .session-card {
+      aspect-ratio: 1;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .session-card:hover:not(.done) {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow), var(--shadow-md);
+      transform: translateY(-2px);
+      background: #fff5f5;
+    }
+
+    .session-card:active:not(.done) { transform: scale(0.95); }
+
+    .session-card.done {
+      background: linear-gradient(135deg, #fffbeb, #fef9ec);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(245,158,11,0.18);
+      cursor: pointer;
+    }
+
+    .session-card.done:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3px rgba(245,158,11,0.3), var(--shadow-md);
+    }
+
+    .session-card.done::after {
+      content: '';
+      position: absolute;
+      top: -50%; left: -60%;
+      width: 40%; height: 200%;
+      background: linear-gradient(105deg, transparent, rgba(255,255,255,0.55), transparent);
+      animation: cardShimmer 3.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes cardShimmer {
+      0%      { left: -60%; }
+      40%,100%{ left: 140%; }
+    }
+
+    .session-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .session-card.done .session-num { color: var(--gold); }
+
+    .session-icon { font-size: 14px; margin-bottom: 1px; }
+
+    .session-date {
+      font-size: 7px;
+      color: var(--text-light);
+      margin-top: 1px;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .session-stars {
+      font-size: 7px;
+      letter-spacing: -1px;
+      margin-top: 1px;
+    }
+
+    /* ── SESSION LOG ── */
+    .log-entry {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .log-entry:last-child { border-bottom: none; }
+
+    .log-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      color: var(--accent);
+      width: 26px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .log-info { flex: 1; min-width: 0; }
+
+    .log-date {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .log-notes {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-stars { font-size: 11px; flex-shrink: 0; }
+
+    .log-actions { display: flex; gap: 5px; }
+
+    .log-btn {
+      width: 28px; height: 28px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .log-btn:hover { transform: scale(1.1); }
+    .log-btn.edit:hover   { background: #EFF6FF; border-color: #93C5FD; }
+    .log-btn.delete:hover { background: var(--danger-light); border-color: rgba(239,68,68,0.3); }
+
+    /* ── FOOTER ── */
+    .footer { text-align: center; padding-top: 4px; }
+
+    .footer-ig {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 20px;
+      border: 1.5px solid rgba(204,0,0,0.2);
+      border-radius: var(--r-full);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s;
+    }
+
+    .footer-ig:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(204,0,0,0.15);
+      transform: translateY(-1px);
+    }
+
+    .reset-btn {
+      display: block;
+      margin: 12px auto 0;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-light);
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      letter-spacing: 1px;
+      padding: 6px 14px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .reset-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+    /* ── FLASH ── */
+    #flash-overlay {
+      position: fixed; inset: 0;
+      background: var(--accent);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    @keyframes redFlash {
+      0%   { opacity: 0.35; }
+      100% { opacity: 0; }
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--text);
+      color: #fff;
+      padding: 11px 20px;
+      border-radius: var(--r-full);
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 9999;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      white-space: nowrap;
+      box-shadow: var(--shadow-lg);
+      pointer-events: none;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── MODALS (bottom-sheet style) ── */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(15,23,42,0.55);
+      z-index: 9000;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-box {
+      background: var(--surface);
+      border-radius: var(--r-xl) var(--r-xl) 0 0;
+      padding: 8px 22px 40px;
+      width: 100%; max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+      animation: slideUp 0.3s cubic-bezier(0.34,1.2,0.64,1);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+
+    .modal-handle {
+      width: 36px; height: 4px;
+      background: var(--border);
+      border-radius: var(--r-full);
+      margin: 12px auto 20px;
+    }
+
+    .modal-emoji { font-size: 38px; text-align: center; margin-bottom: 8px; }
+
+    .modal-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 26px;
+      letter-spacing: 2px;
+      color: var(--text);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .modal-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 14px; }
+
+    .form-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 11px 13px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .form-textarea { resize: none; height: 76px; line-height: 1.5; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* ── STAR RATING ── */
+    .star-rating {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .star-btn {
+      font-size: 26px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      border: none;
+      background: none;
+      line-height: 1;
+      filter: grayscale(1) opacity(0.3);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .star-btn.on { filter: grayscale(0) opacity(1); transform: scale(1.1); }
+    .star-btn:hover { transform: scale(1.3) !important; filter: grayscale(0) opacity(1); }
+
+    .rating-label {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      min-height: 16px;
+      margin-top: 4px;
+    }
+
+    /* ── BUTTONS ── */
+    .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff;
+      border: none;
+      border-radius: var(--r-md);
+      padding: 15px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.2s;
+      box-shadow: 0 4px 14px rgba(204,0,0,0.28);
+    }
+
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(204,0,0,0.38); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--text-muted);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.15s;
+    }
+
+    .btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+
+    .btn-danger {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1.5px solid rgba(239,68,68,0.2);
+      border-radius: var(--r-md);
+      padding: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.15s;
+    }
+
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    .btn-danger:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* ── SETTINGS SECTIONS ── */
+    .settings-sep {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0 14px;
+    }
+
+    .settings-section-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* ── MOBILE ── */
+    @media (max-width: 380px) {
+      .session-grid { gap: 6px; }
+      .session-num  { font-size: 17px; }
+    }
+  </style>
+</head>
+<body data-icon="🥊">
+
+<div id="flash-overlay"></div>
+<div class="toast" id="toast"></div>
+
+<!-- ══ WELCOME MODAL ══ -->
+<div class="modal-backdrop" id="welcome-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-emoji" id="wc-emoji">🥊</div>
+    <div class="modal-title" id="wc-title">Bienvenue, Ramez !</div>
+    <div class="modal-sub" id="wc-body">
+      Ton parcours de <strong>16 séances</strong> avec <strong>Paul La Légende</strong> commence maintenant.<br>
+      Marque chaque séance, note-la et suis ta progression.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="closeWelcome()">LET'S GO 🏆</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SESSION MODAL (complete / edit) ══ -->
+<div class="modal-backdrop hidden" id="session-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-emoji" id="sm-emoji">🥊</div>
+    <div class="modal-title" id="sm-title">Séance 1</div>
+    <div class="modal-sub"   id="sm-sub">Marquer comme complète</div>
+
+    <div class="form-group">
+      <label class="form-label">📅 Date</label>
+      <input type="date" class="form-input" id="sm-date" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">📝 Notes (optionnel)</label>
+      <textarea class="form-textarea" id="sm-notes" placeholder="Ex: Travail sur les crochets, bonne intensité..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">⭐ Évaluation</label>
+      <div class="star-rating" id="star-rating">
+        <button class="star-btn" data-val="1" onclick="setRating(1)">⭐</button>
+        <button class="star-btn" data-val="2" onclick="setRating(2)">⭐</button>
+        <button class="star-btn" data-val="3" onclick="setRating(3)">⭐</button>
+        <button class="star-btn" data-val="4" onclick="setRating(4)">⭐</button>
+        <button class="star-btn" data-val="5" onclick="setRating(5)">⭐</button>
+      </div>
+      <div class="rating-label" id="rating-label">Sélectionner une note</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-primary"   id="sm-confirm" onclick="confirmSession()">✅ CONFIRMER</button>
+      <button class="btn-secondary"                 onclick="closeSessionModal()">Annuler</button>
+      <button class="btn-danger hidden" id="sm-delete" onclick="deleteSession()">🗑 Supprimer cette séance</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESET MODAL ══ -->
+<div class="modal-backdrop hidden" id="reset-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-emoji">⚠️</div>
+    <div class="modal-title">Réinitialiser ?</div>
+    <div class="modal-sub">Toutes les séances seront effacées définitivement.</div>
+    <div class="form-group">
+      <label class="form-label">Tapez RESET pour confirmer</label>
+      <input type="text" class="form-input" id="reset-input" placeholder="RESET" autocomplete="off" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-danger" id="reset-confirm-btn" onclick="doReset()" disabled>🗑 RÉINITIALISER TOUT</button>
+      <button class="btn-secondary" onclick="closeResetModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SETTINGS MODAL ══ -->
+<div class="modal-backdrop hidden" id="settings-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚙️ Configuration</div>
+    <div class="modal-sub">Personnaliser pour ce client</div>
+
+    <div class="settings-section-title">👤 Client</div>
+    <div class="form-group">
+      <label class="form-label">Prénom du client</label>
+      <input type="text" class="form-input" id="cfg-client" placeholder="Ramez" />
+    </div>
+
+    <hr class="settings-sep">
+    <div class="settings-section-title">🥊 Coach</div>
+    <div class="form-group">
+      <label class="form-label">Nom complet</label>
+      <input type="text" class="form-input" id="cfg-coach-name" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Surnom / Alias</label>
+      <input type="text" class="form-input" id="cfg-nickname" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Emoji sport</label>
+        <input type="text" class="form-input" id="cfg-emoji" placeholder="🥊" maxlength="4" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Drapeau</label>
+        <input type="text" class="form-input" id="cfg-flag" placeholder="🇨🇮" maxlength="4" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Bio / Titres</label>
+      <textarea class="form-textarea" id="cfg-titles"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Instagram (sans @)</label>
+      <input type="text" class="form-input" id="cfg-ig" />
+    </div>
+
+    <hr class="settings-sep">
+    <div class="settings-section-title">💰 Forfait</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Nb séances</label>
+        <input type="number" class="form-input" id="cfg-total" min="1" max="200" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Prix total</label>
+        <input type="number" class="form-input" id="cfg-price" min="0" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Devise</label>
+      <input type="text" class="form-input" id="cfg-currency" placeholder="FCFA" />
+    </div>
+
+    <hr class="settings-sep">
+    <div class="settings-section-title">🎨 Marque</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Marque</label>
+        <input type="text" class="form-input" id="cfg-brand" placeholder="FLOW" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sport</label>
+        <input type="text" class="form-input" id="cfg-sport" placeholder="Boxe" />
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-primary"   onclick="saveSettings()">💾 ENREGISTRER</button>
+      <button class="btn-secondary" onclick="closeSettings()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+
+  <!-- Header -->
+  <div class="header-card">
+    <button class="settings-btn" onclick="openSettings()" title="Configurer">⚙️</button>
+    <div class="header-brand"  id="h-brand">FLOW</div>
+    <div class="header-title">SESSION TRACKER</div>
+    <div class="header-sub"   id="h-sub">FLOW × Paul La Légende · 16 Séances</div>
+  </div>
+
+  <!-- Coach Card -->
+  <div class="coach-card">
+    <div class="coach-avatar" id="coach-avatar">🥊</div>
+    <div>
+      <div class="coach-nickname" id="coach-nickname">"LA LÉGENDE" 🇨🇮</div>
+      <div class="coach-name"     id="coach-name">Paul Kouame Yao</div>
+      <div class="coach-titles"   id="coach-titles">Boxeur Professionnel · -79kg<br>Champion de Côte d'Ivoire · Champion d'Afrique WAKO</div>
+      <a class="coach-ig" href="https://www.instagram.com/p.a.u.l_la_legende/" id="coach-ig" target="_blank" rel="noopener">
+        📸 @p.a.u.l_la_legende
+      </a>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="card">
+    <div class="progress-header">
+      <span class="section-label">Progression</span>
+      <span class="progress-count" id="progress-count">0<span id="progress-total">/16</span></span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-bar" style="width:0%"></div>
+    </div>
+    <div class="progress-pct" id="progress-pct">0%</div>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-label">Séances restantes</div>
+        <div class="stat-value red"  id="stat-remaining">16</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Valeur / séance</div>
+        <div class="stat-value gold" id="stat-per">15 625 FCFA</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Montant utilisé</div>
+        <div class="stat-value"      id="stat-used">0 FCFA</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Solde restant</div>
+        <div class="stat-value gold" id="stat-balance">250 000 FCFA</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <div class="section-label">📊 Statistiques</div>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-label">Première séance</div>
+        <div class="stat-value" id="stat-first">—</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Dernière séance</div>
+        <div class="stat-value" id="stat-last">—</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Cadence moy.</div>
+        <div class="stat-value" id="stat-cadence">—</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Fin estimée</div>
+        <div class="stat-value" id="stat-eta">—</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Note moyenne</div>
+        <div class="stat-value gold" id="stat-rating">—</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Streak actuel</div>
+        <div class="stat-value green" id="stat-streak">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Badges -->
+  <div class="card">
+    <div class="section-label">🏅 Badges</div>
+    <div class="badges-row" id="badges-row"></div>
+  </div>
+
+  <!-- Motivation -->
+  <div class="motivation">
+    <span class="motivation-icon">💬</span>
+    <span class="motivation-text" id="motivation-text">Champions are made in the moments they want to quit.</span>
+  </div>
+
+  <!-- Session Grid -->
+  <div class="grid-card">
+    <div class="section-label" id="grid-label">🥊 Séances</div>
+    <div class="session-grid" id="session-grid"></div>
+  </div>
+
+  <!-- Session Log -->
+  <div class="card hidden" id="log-card">
+    <div class="section-label">📋 Journal des séances</div>
+    <div id="log-entries"></div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <a class="footer-ig" href="https://www.instagram.com/p.a.u.l_la_legende/" id="footer-ig" target="_blank" rel="noopener">
+      📸 &nbsp;<span id="footer-ig-text">@p.a.u.l_la_legende</span>
+    </a>
+    <button class="reset-btn" onclick="openResetModal()">↺ Réinitialiser toutes les sessions</button>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+//  CLIENT CONFIG — change these values to adapt for a new client
+// ═══════════════════════════════════════════════════════════════════════════
+const DEFAULT_CONFIG = {
+  clientName:     'Ramez',
+  coachName:      'Paul Kouame Yao',
+  coachNickname:  'La Légende',
+  coachFlag:      '🇨🇮',
+  coachEmoji:     '🥊',
+  coachTitles:    'Boxeur Professionnel · -79kg\nChampion de Côte d\'Ivoire · Champion d\'Afrique WAKO',
+  coachInstagram: 'p.a.u.l_la_legende',
+  totalSessions:  16,
+  totalPrice:     250000,
+  currency:       'FCFA',
+  brandName:      'FLOW',
+  sport:          'Boxe',
+};
+
+const QUOTES = [
+  "Champions are made in the moments they want to quit.",
+  "Chaque session te rapproche de la légende.",
+  "Pain is temporary. Glory is forever.",
+  "Discipline beats motivation every time.",
+  "Float like a butterfly, sting like a bee.",
+  "Le ring ne ment jamais.",
+  "Hard work pays off. Always.",
+  "Un champion s'entraîne même quand personne ne regarde.",
+  "Sweat now, shine later.",
+  "La victoire appartient à celui qui s'y prépare.",
+  "Push yourself because no one else will do it for you.",
+  "Chaque coup encaissé est une leçon.",
+  "It always seems impossible until it's done.",
+  "Le courage, c'est d'avoir peur et de monter sur le ring quand même.",
+  "One more round.",
+  "CHAMPION. La légende est accomplie. 🏆"
+];
+
+const RATING_LABELS = ['', 'Difficile 😅', 'Correct 🙂', 'Bien 💪', 'Très bien 🔥', 'Légendaire ⭐'];
+
+const BADGE_DEFS = [
+  { id: 'first',  emoji: '🥊', label: 'Premier Round', cls: 'green', check: (d)    => d >= 1 },
+  { id: 'q25',    emoji: '💪', label: '25%',            cls: 'green', check: (d,t)  => d >= Math.ceil(t*0.25) },
+  { id: 'half',   emoji: '🔥', label: 'Mi-chemin',      cls: 'red',   check: (d,t)  => d >= Math.ceil(t*0.5) },
+  { id: 'q75',    emoji: '⚡', label: '75%',            cls: 'red',   check: (d,t)  => d >= Math.ceil(t*0.75) },
+  { id: 'done',   emoji: '🏆', label: 'Champion !',     cls: 'gold',  check: (d,t)  => d >= t },
+  { id: 'legend', emoji: '⭐', label: 'Note parfaite',  cls: 'gold',  check: (_,__,s) => s.filter(x=>x.done && x.rating===5).length >= 3 },
+];
+
+const SK = 'flow_sessions_v2';
+const CK = 'flow_config_v2';
+const WK = 'flow_welcomed_v2';
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════════════════
+let cfg      = loadConfig();
+let sessions = loadSessions();
+let activeId = null;
+let editMode = false;
+let curRating = 0;
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  PERSISTENCE
+// ═══════════════════════════════════════════════════════════════════════════
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem(CK);
+    if (raw) return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+  } catch(e) {}
+  return { ...DEFAULT_CONFIG };
+}
+
+function saveConfig() { localStorage.setItem(CK, JSON.stringify(cfg)); }
+
+function loadSessions() {
+  try {
+    const raw = localStorage.getItem(SK);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      return Array.from({ length: cfg.totalSessions }, (_, i) =>
+        arr[i] || blankSession(i+1)
+      );
+    }
+  } catch(e) {}
+  return makeSessions(cfg.totalSessions);
+}
+
+function makeSessions(n)   { return Array.from({ length: n }, (_, i) => blankSession(i+1)); }
+function blankSession(id)  { return { id, done: false, date: null, notes: '', rating: 0 }; }
+function saveSessions()    { localStorage.setItem(SK, JSON.stringify(sessions)); }
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  DATE / FORMAT UTILS
+// ═══════════════════════════════════════════════════════════════════════════
+function todayISO() { return new Date().toISOString().split('T')[0]; }
+
+function fmtShort(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
+}
+
+function fmtFull(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
+}
+
+function fmtDDMM(iso) {
+  if (!iso) return '—';
+  const [, m, d] = iso.split('-');
+  return `${d}/${m}`;
+}
+
+function fmtCur(n) { return n.toLocaleString('fr-FR') + ' ' + cfg.currency; }
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  APPLY CONFIG → DOM
+// ═══════════════════════════════════════════════════════════════════════════
+function applyConfig() {
+  document.title = `SESSION TRACKER — ${cfg.brandName}`;
+  document.body.setAttribute('data-icon', cfg.coachEmoji);
+
+  document.getElementById('h-brand').textContent = cfg.brandName;
+  document.getElementById('h-sub').textContent =
+    `${cfg.brandName} × ${cfg.coachNickname} · ${cfg.totalSessions} Séances`;
+
+  document.getElementById('coach-avatar').textContent = cfg.coachEmoji;
+  document.getElementById('coach-nickname').textContent = `"${cfg.coachNickname.toUpperCase()}" ${cfg.coachFlag}`;
+  document.getElementById('coach-name').textContent = cfg.coachName;
+  document.getElementById('coach-titles').innerHTML = cfg.coachTitles.replace(/\n/g,'<br>');
+
+  const igUrl = `https://www.instagram.com/${cfg.coachInstagram}/`;
+  const igEl  = document.getElementById('coach-ig');
+  igEl.href = igUrl;
+  igEl.textContent = `📸 @${cfg.coachInstagram}`;
+  document.getElementById('footer-ig').href = igUrl;
+  document.getElementById('footer-ig-text').textContent = `@${cfg.coachInstagram}`;
+
+  document.getElementById('progress-total').textContent = `/${cfg.totalSessions}`;
+  document.getElementById('stat-per').textContent = fmtCur(Math.round(cfg.totalPrice / cfg.totalSessions));
+  document.getElementById('grid-label').textContent = `${cfg.coachEmoji} Séances`;
+
+  // Welcome modal
+  document.getElementById('wc-emoji').textContent = cfg.coachEmoji;
+  document.getElementById('wc-title').textContent = `Bienvenue, ${cfg.clientName} !`;
+  document.getElementById('wc-body').innerHTML =
+    `Ton parcours de <strong>${cfg.totalSessions} séances</strong> avec <strong>${cfg.coachNickname}</strong> commence maintenant.<br>
+     Marque chaque séance, note-la et suis ta progression.`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  WELCOME
+// ═══════════════════════════════════════════════════════════════════════════
+function closeWelcome() {
+  document.getElementById('welcome-modal').classList.add('hidden');
+  localStorage.setItem(WK, '1');
+}
+
+if (localStorage.getItem(WK)) {
+  document.getElementById('welcome-modal').classList.add('hidden');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  SESSION MODAL
+// ═══════════════════════════════════════════════════════════════════════════
+function openSessionModal(id, isEdit) {
+  activeId  = id;
+  editMode  = isEdit;
+  curRating = 0;
+  const s   = sessions[id - 1];
+
+  document.getElementById('sm-emoji').textContent   = isEdit ? '✏️' : cfg.coachEmoji;
+  document.getElementById('sm-title').textContent   = isEdit ? `Modifier Séance ${id}` : `Séance ${id}`;
+  document.getElementById('sm-sub').textContent     = isEdit ? 'Modifier les détails' : 'Marquer comme complète';
+  document.getElementById('sm-confirm').textContent = isEdit ? '💾 ENREGISTRER' : '✅ CONFIRMER';
+  document.getElementById('sm-date').value          = (isEdit && s.date) ? s.date : todayISO();
+  document.getElementById('sm-notes').value         = (isEdit && s.notes) ? s.notes : '';
+  document.getElementById('sm-delete').classList.toggle('hidden', !isEdit);
+
+  setRating(isEdit ? (s.rating || 0) : 0);
+  document.getElementById('session-modal').classList.remove('hidden');
+}
+
+function closeSessionModal() {
+  document.getElementById('session-modal').classList.add('hidden');
+  activeId = null;
+}
+
+function setRating(val) {
+  curRating = val;
+  document.querySelectorAll('.star-btn').forEach(b => {
+    b.classList.toggle('on', parseInt(b.dataset.val) <= val);
+  });
+  document.getElementById('rating-label').textContent =
+    val ? RATING_LABELS[val] : 'Sélectionner une note';
+}
+
+function confirmSession() {
+  if (!activeId) return;
+  const dateVal  = document.getElementById('sm-date').value;
+  const notesVal = document.getElementById('sm-notes').value.trim();
+  if (!dateVal) { showToast('⚠️ Sélectionner une date'); return; }
+
+  const idx         = activeId - 1;
+  const wasDone     = sessions[idx].done;
+  sessions[idx]     = { id: activeId, done: true, date: dateVal, notes: notesVal, rating: curRating };
+  saveSessions();
+  closeSessionModal();
+  renderAll();
+
+  if (!wasDone) {
+    triggerFlash();
+    fireConfetti();
+    showToast('🔥 Séance complète !');
+  } else {
+    showToast('💾 Modifications enregistrées !');
+  }
+
+  const doneCount = sessions.filter(s => s.done).length;
+  const quoteIdx  = Math.min(doneCount, QUOTES.length - 1);
+  document.getElementById('motivation-text').textContent = QUOTES[quoteIdx];
+}
+
+function deleteSession() {
+  if (!activeId) return;
+  sessions[activeId - 1] = blankSession(activeId);
+  saveSessions();
+  closeSessionModal();
+  renderAll();
+  showToast('🗑 Séance supprimée');
+}
+
+function quickDelete(id) {
+  sessions[id - 1] = blankSession(id);
+  saveSessions();
+  renderAll();
+  showToast('🗑 Séance supprimée');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  RESET MODAL
+// ═══════════════════════════════════════════════════════════════════════════
+function openResetModal() {
+  document.getElementById('reset-input').value = '';
+  document.getElementById('reset-confirm-btn').disabled = true;
+  document.getElementById('reset-modal').classList.remove('hidden');
+}
+
+function closeResetModal() { document.getElementById('reset-modal').classList.add('hidden'); }
+
+document.getElementById('reset-input').addEventListener('input', function() {
+  document.getElementById('reset-confirm-btn').disabled =
+    this.value.trim().toUpperCase() !== 'RESET';
+});
+
+function doReset() {
+  localStorage.removeItem(SK);
+  localStorage.removeItem(WK);
+  sessions = makeSessions(cfg.totalSessions);
+  closeResetModal();
+  renderAll();
+  document.getElementById('welcome-modal').classList.remove('hidden');
+  showToast('↺ Réinitialisé');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════════════════════════════════════════
+function openSettings() {
+  document.getElementById('cfg-client').value    = cfg.clientName;
+  document.getElementById('cfg-coach-name').value = cfg.coachName;
+  document.getElementById('cfg-nickname').value  = cfg.coachNickname;
+  document.getElementById('cfg-emoji').value     = cfg.coachEmoji;
+  document.getElementById('cfg-flag').value      = cfg.coachFlag;
+  document.getElementById('cfg-titles').value    = cfg.coachTitles;
+  document.getElementById('cfg-ig').value        = cfg.coachInstagram;
+  document.getElementById('cfg-total').value     = cfg.totalSessions;
+  document.getElementById('cfg-price').value     = cfg.totalPrice;
+  document.getElementById('cfg-currency').value  = cfg.currency;
+  document.getElementById('cfg-brand').value     = cfg.brandName;
+  document.getElementById('cfg-sport').value     = cfg.sport;
+  document.getElementById('settings-modal').classList.remove('hidden');
+}
+
+function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
+
+function saveSettings() {
+  const newTotal = parseInt(document.getElementById('cfg-total').value) || cfg.totalSessions;
+  const oldTotal = cfg.totalSessions;
+
+  cfg.clientName     = document.getElementById('cfg-client').value.trim()     || cfg.clientName;
+  cfg.coachName      = document.getElementById('cfg-coach-name').value.trim() || cfg.coachName;
+  cfg.coachNickname  = document.getElementById('cfg-nickname').value.trim()   || cfg.coachNickname;
+  cfg.coachEmoji     = document.getElementById('cfg-emoji').value.trim()      || cfg.coachEmoji;
+  cfg.coachFlag      = document.getElementById('cfg-flag').value.trim()       || cfg.coachFlag;
+  cfg.coachTitles    = document.getElementById('cfg-titles').value.trim()     || cfg.coachTitles;
+  cfg.coachInstagram = document.getElementById('cfg-ig').value.trim()         || cfg.coachInstagram;
+  cfg.totalSessions  = newTotal;
+  cfg.totalPrice     = parseInt(document.getElementById('cfg-price').value)   || cfg.totalPrice;
+  cfg.currency       = document.getElementById('cfg-currency').value.trim()   || cfg.currency;
+  cfg.brandName      = document.getElementById('cfg-brand').value.trim()      || cfg.brandName;
+  cfg.sport          = document.getElementById('cfg-sport').value.trim()      || cfg.sport;
+
+  saveConfig();
+
+  if (newTotal !== oldTotal) {
+    const resized = makeSessions(newTotal);
+    sessions.forEach((s, i) => { if (i < newTotal) resized[i] = s; });
+    sessions = resized;
+    saveSessions();
+  }
+
+  closeSettings();
+  applyConfig();
+  renderAll();
+  showToast('⚙️ Configuration enregistrée !');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════════════════════
+function renderAll() {
+  renderGrid();
+  renderStats();
+  renderLog();
+  renderBadges();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('session-grid');
+  grid.innerHTML = '';
+  sessions.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'session-card' + (s.done ? ' done' : '');
+    if (s.done) {
+      const stars = s.rating ? '⭐'.repeat(s.rating) : '';
+      card.innerHTML = `
+        <span class="session-icon">✅</span>
+        <span class="session-num">${s.id}</span>
+        <span class="session-date">${fmtShort(s.date)}</span>
+        ${stars ? `<span class="session-stars">${stars}</span>` : ''}
+      `;
+      card.addEventListener('click', () => openSessionModal(s.id, true));
+      card.title = s.notes || 'Cliquer pour modifier';
+    } else {
+      card.innerHTML = `
+        <span class="session-icon">${cfg.coachEmoji}</span>
+        <span class="session-num">${s.id}</span>
+      `;
+      card.addEventListener('click', () => openSessionModal(s.id, false));
+    }
+    grid.appendChild(card);
+  });
+}
+
+function renderStats() {
+  const done      = sessions.filter(s => s.done);
+  const count     = done.length;
+  const total     = cfg.totalSessions;
+  const remaining = total - count;
+  const pct       = count > 0 ? Math.round((count / total) * 100) : 0;
+  const per       = Math.round(cfg.totalPrice / total);
+
+  document.getElementById('progress-count').innerHTML =
+    `${count}<span id="progress-total">/${total}</span>`;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('stat-remaining').textContent = remaining;
+  document.getElementById('stat-per').textContent   = fmtCur(per);
+  document.getElementById('stat-used').textContent  = fmtCur(count * per);
+  document.getElementById('stat-balance').textContent = fmtCur(cfg.totalPrice - count * per);
+
+  const dates = done.filter(s => s.date).map(s => s.date).sort();
+  document.getElementById('stat-first').textContent = dates.length ? fmtDDMM(dates[0]) : '—';
+  document.getElementById('stat-last').textContent  = dates.length ? fmtDDMM(dates[dates.length-1]) : '—';
+
+  let cadence = '—', eta = '—';
+  if (dates.length >= 2) {
+    const diff = Math.round((new Date(dates[dates.length-1]) - new Date(dates[0])) / 86400000);
+    const avg  = diff / (dates.length - 1);
+    cadence    = `${avg.toFixed(1)}j`;
+    if (remaining > 0) {
+      const etaD = new Date(dates[dates.length-1] + 'T12:00:00');
+      etaD.setDate(etaD.getDate() + Math.round(avg * remaining));
+      eta = etaD.toLocaleDateString('fr-FR', { month:'short', year:'numeric' });
+    } else {
+      eta = '✅ Fini !';
+    }
+  }
+  document.getElementById('stat-cadence').textContent = cadence;
+  document.getElementById('stat-eta').textContent     = eta;
+
+  const rated = done.filter(s => s.rating > 0);
+  document.getElementById('stat-rating').textContent = rated.length
+    ? (rated.reduce((a, b) => a + b.rating, 0) / rated.length).toFixed(1) + ' ⭐'
+    : '—';
+
+  // Streak: sessions within 7 days of each other (sorted desc)
+  const byDate = done.filter(s => s.date).sort((a, b) => b.date.localeCompare(a.date));
+  let streak = byDate.length > 0 ? 1 : 0;
+  for (let i = 1; i < byDate.length; i++) {
+    const diff = Math.round((new Date(byDate[i-1].date) - new Date(byDate[i].date)) / 86400000);
+    if (diff <= 7) streak++;
+    else break;
+  }
+  document.getElementById('stat-streak').textContent = streak > 0 ? `🔥 ${streak}` : '—';
+}
+
+function renderLog() {
+  const done = sessions.filter(s => s.done);
+  const card = document.getElementById('log-card');
+  if (done.length === 0) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+
+  const container = document.getElementById('log-entries');
+  container.innerHTML = '';
+
+  [...done].sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'log-entry';
+    el.innerHTML = `
+      <span class="log-num">${s.id}</span>
+      <div class="log-info">
+        <div class="log-date">${fmtFull(s.date)}</div>
+        ${s.notes ? `<div class="log-notes">${s.notes}</div>` : ''}
+      </div>
+      <span class="log-stars">${s.rating ? '⭐'.repeat(s.rating) : '—'}</span>
+      <div class="log-actions">
+        <button class="log-btn edit"   onclick="openSessionModal(${s.id},true)"  title="Modifier">✏️</button>
+        <button class="log-btn delete" onclick="quickDelete(${s.id})"            title="Supprimer">🗑</button>
+      </div>
+    `;
+    container.appendChild(el);
+  });
+}
+
+function renderBadges() {
+  const done  = sessions.filter(s => s.done).length;
+  const total = cfg.totalSessions;
+  const row   = document.getElementById('badges-row');
+  row.innerHTML = '';
+  BADGE_DEFS.forEach(b => {
+    const unlocked = b.check(done, total, sessions);
+    const span     = document.createElement('span');
+    span.className = 'badge ' + (unlocked ? b.cls + ' unlocked' : 'locked');
+    span.textContent = b.emoji + ' ' + b.label;
+    row.appendChild(span);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  FX
+// ═══════════════════════════════════════════════════════════════════════════
+function triggerFlash() {
+  const el = document.getElementById('flash-overlay');
+  el.style.animation = 'none';
+  el.offsetHeight;
+  el.style.animation = 'redFlash 0.5s ease-out forwards';
+}
+
+function fireConfetti() {
+  if (typeof confetti === 'undefined') return;
+  const doneCount = sessions.filter(s => s.done).length;
+  if (doneCount === cfg.totalSessions) {
+    const end = Date.now() + 3000;
+    const run = setInterval(() => {
+      if (Date.now() > end) { clearInterval(run); return; }
+      confetti({ particleCount: 50, angle: 60,  spread: 55, origin: { x: 0 }, colors: ['#CC0000','#FFD700','#fff'] });
+      confetti({ particleCount: 50, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#CC0000','#FFD700','#fff'] });
+    }, 250);
+  } else {
+    confetti({
+      particleCount: 100, spread: 70,
+      origin: { y: 0.6 },
+      colors: ['#CC0000','#FFD700','#fff','#ff6600'],
+      startVelocity: 35, gravity: 1.2
+    });
+  }
+}
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  CLOSE MODALS ON BACKDROP CLICK
+// ═══════════════════════════════════════════════════════════════════════════
+['session-modal','reset-modal','settings-modal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function(e) {
+    if (e.target === this) {
+      if (id === 'session-modal') closeSessionModal();
+      if (id === 'reset-modal')   closeResetModal();
+      if (id === 'settings-modal') closeSettings();
+    }
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════════════════
+applyConfig();
+renderAll();
+
+const doneOnLoad = sessions.filter(s => s.done).length;
+const qIdx = Math.min(doneOnLoad, QUOTES.length - 1);
+document.getElementById('motivation-text').textContent = QUOTES[qIdx];
+</script>
+</body>
+</html>
